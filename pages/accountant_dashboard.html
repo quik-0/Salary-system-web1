@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Бухгалтер - Система расчёта зарплаты</title>
+    <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+    <div class="navbar">
+        <h1>💰 Панель бухгалтера</h1>
+        <div class="user-info">
+            <span id="userName"></span>
+            <button class="logout-btn" onclick="logout()">Выйти</button>
+        </div>
+    </div>
+    
+    <div class="container">
+        <div class="card">
+            <h2>Расчёт заработной платы</h2>
+            <div class="menu-buttons">
+                <button class="menu-btn" onclick="goTo('employees.html')">Сотрудники</button>
+                <button class="menu-btn" onclick="goTo('salary.html')">Расчёт зарплаты</button>
+                <button class="menu-btn" onclick="goTo('reports.html')">Отчёты</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function goTo(page) {
+            window.location.href = page;
+        }
+        
+        function logout() {
+            localStorage.clear();
+            window.location.href = 'login.html';
+        }
+        
+        const user = JSON.parse(localStorage.getItem('user'));
+        if (user && (user.role_name === 'accountant' || user.role_name === 'admin')) {
+            document.getElementById('userName').textContent = `${user.login} (${user.role_name})`;
+        } else {
+            window.location.href = 'login.html';
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Сотрудник - Система расчёта зарплаты</title>
+    <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+    <div class="navbar">
+        <h1>Личный кабинет</h1>
+        <div class="user-info">
+            <span id="userName"></span>
+            <button class="logout-btn" onclick="logout()">Выйти</button>
+        </div>
+    </div>
+    
+    <div class="container">
+        <div class="card">
+            <h2>Мои данные</h2>
+            <div id="employeeInfo" class="result-box"></div>
+        </div>
+        
+        <div class="card">
+            <h2>История начислений</h2>
+            <div id="payrollTable" class="table-container"></div>
+        </div>
+    </div>
+
+    <script>
+        async function loadData() {
+            const user = JSON.parse(localStorage.getItem('user'));
+            if (!user) {
+                window.location.href = 'login.html';
+                return;
+            }
+            
+            document.getElementById('userName').textContent = `${user.login} (${user.role_name})`;
+            
+            try {
+                // Получение информации о сотруднике
+                const employees = await window.api.getEmployees();
+                const employee = employees.find(e => e.user_id === user.id);
+                
+                if (employee) {
+                    document.getElementById('employeeInfo').innerHTML = `
+                        <p><strong>ФИО:</strong> ${employee.full_name}</p>
+                        <p><strong>Должность:</strong> ${employee.position_name}</p>
+                        <p><strong>Дневная ставка:</strong> ${employee.rate} руб.</p>
+                        <p><strong>Дата приёма:</strong> ${employee.hire_date}</p>
+                    `;
+                } else {
+                    document.getElementById('employeeInfo').innerHTML = `<p>Данные сотрудника не найдены</p>`;
+                }
+                
+                // Получение истории начислений
+                const payroll = await window.api.getMyPayroll(user.id);
+                if (payroll && payroll.length > 0) {
+                    let html = `<table>
+                        <tr>
+                            <th>Период</th>
+                            <th>Дни</th>
+                            <th>Премия</th>
+                            <th>Налог</th>
+                            <th>Итого</th>
+                            <th>Дата</th>
+                        </tr>`;
+                    payroll.forEach(p => {
+                        html += `<tr>
+                            <td>${p.year}-${p.month}</td>
+                            <td>${p.days}</td>
+                            <td>${p.bonus.toFixed(2)}</td>
+                            <td>${p.tax.toFixed(2)}</td>
+                            <td>${p.total.toFixed(2)}</td>
+                            <td>${new Date(p.created_at).toLocaleDateString()}</td>
+                        </tr>`;
+                    });
+                    html += `</table>`;
+                    document.getElementById('payrollTable').innerHTML = html;
+                } else {
+                    document.getElementById('payrollTable').innerHTML = `<p>Нет данных о начислениях</p>`;
+                }
+            } catch (err) {
+                console.error(err);
+                document.getElementById('payrollTable').innerHTML = `<p class="error">Ошибка загрузки данных</p>`;
+            }
+        }
+        
+        function logout() {
+            localStorage.clear();
+            window.location.href = 'login.html';
+        }
+        
+        loadData();
+    </script>
+</body>
+</html>

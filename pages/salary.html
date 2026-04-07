@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Расчёт зарплаты - Система расчёта зарплаты</title>
+    <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+    <div class="navbar">
+        <h1>Расчёт заработной платы</h1>
+        <div class="user-info">
+            <span id="userName"></span>
+            <button class="logout-btn" onclick="logout()">Выйти</button>
+            <button class="btn-warning" onclick="goBack()">Назад</button>
+        </div>
+    </div>
+    
+    <div class="container">
+        <div id="message" class="message"></div>
+        
+        <div class="card">
+            <h2>Параметры расчёта</h2>
+            <form id="salaryForm">
+                <div class="form-group">
+                    <label>Сотрудник *</label>
+                    <select id="employeeSelect" required></select>
+                </div>
+                <div class="form-group">
+                    <label>Отработанные дни *</label>
+                    <input type="number" id="days" min="0" required>
+                    <small id="daysHint"></small>
+                </div>
+                <div class="form-group">
+                    <label>Премия (руб.)</label>
+                    <input type="number" id="bonus" min="0" value="0">
+                </div>
+                <button type="submit">Рассчитать</button>
+            </form>
+        </div>
+        
+        <div id="result" class="result-box" style="display: none;">
+            <h3>Результат расчёта</h3>
+            <p><strong>Начислено:</strong> <span id="accrued">0</span> руб.</p>
+            <p><strong>Налог (13%):</strong> <span id="tax">0</span> руб.</p>
+            <p><strong>К выплате:</strong> <span id="total">0</span> руб.</p>
+        </div>
+    </div>
+
+    <script>
+        let currentUser = null;
+        let workDays = 22;
+        
+        async function loadEmployees() {
+            try {
+                const employees = await window.api.getEmployees();
+                const select = document.getElementById('employeeSelect');
+                select.innerHTML = '<option value="">Выберите сотрудника</option>';
+                employees.forEach(e => {
+                    select.innerHTML += `<option value="${e.id}" data-rate="${e.rate}">${e.full_name} (${e.position_name})</option>`;
+                });
+            } catch (err) {
+                console.error(err);
+            }
+        }
+        
+        async function loadSettings() {
+            try {
+                const settings = await window.api.getSettings();
+                const workDaysSetting = settings.find(s => s.key === 'work_days_per_month');
+                if (workDaysSetting) {
+                    workDays = parseInt(workDaysSetting.value);
+                    document.getElementById('daysHint').textContent = `Максимум ${workDays} дней в месяце`;
+                    document.getElementById('days').max = workDays;
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        }
+        
+        function showMessage(text, type) {
+            const msgDiv = document.getElementById('message');
+            msgDiv.textContent = text;
+            msgDiv.className = `message ${type}`;
+            setTimeout(() => {
+                msgDiv.style.display = 'none';
+                msgDiv.className = 'message';
+            }, 3000);
+        }
+        
+        document.getElementById('salaryForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const employeeId = document.getElementById('employeeSelect').value;
+            const days = parseInt(document.getElementById('days').value);
+            const bonus = parseFloat(document.getElementById('bonus').value) || 0;
+            
+            if (!employeeId) {
+                showMessage('Выберите сотрудника', 'error');
+                return;
+            }
+            
+            if (isNaN(days) || days < 0 || days > workDays) {
+                showMessage(`Количество дней должно быть от 0 до ${workDays}`, 'error');
+                return;
+            }
+            
+            if (bonus < 0) {
+                showMessage('Премия не может быть отрицательной', 'error');
+                return;
+            }
+            
+            try {
+                const result = await window.api.calculateSalary({
+                    employeeId: parseInt(employeeId),
+                    days,
+                    bonus,
+                    userId: currentUser.id
+                });
+                
+                document.getElementById('accrued').textContent = result.accrued.toFixed(2);
+                document.getElementById('tax').textContent = result.tax.toFixed(2);
+                document.getElementById('total').textContent = result.total.toFixed(2);
+                document.getElementById('result').style.display = 'block';
+                
+                showMessage('Расчёт выполнен и сохранён', 'success');
+                
+                await window.api.addAuditLog({
+                    userId: currentUser.id,
+                    action: 'CALCULATE',
+                    entity: 'payroll',
+                    entityId: result.id,
+                    oldData: null,
+                    newData: JSON.stringify({ employeeId, days, bonus, total: result.total })
+                });
+            } catch (err) {
+                showMessage(err.message || 'Ошибка расчёта', 'error');
+            }
+        });
+        
+        async function goBack() {
+            if (currentUser.role_name === 'admin') window.location.href = 'admin_dashboard.html';
+            else window.location.href = 'accountant_dashboard.html';
+        }
+        
+        function logout() {
+            localStorage.clear();
+            window.location.href = 'login.html';
+        }
+        
+        currentUser = JSON.parse(localStorage.getItem('user'));
+        if (!currentUser || (currentUser.role_name !== 'admin' && currentUser.role_name !== 'accountant')) {
+            window.location.href = 'login.html';
+        } else {
+            document.getElementById('userName').textContent = `${currentUser.login} (${currentUser.role_name})`;
+            loadEmployees();
+            loadSettings();
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Авторизация - Система расчёта зарплаты</title>
+    <link rel="stylesheet" href="../styles.css">
+    <style>
+        .login-box {
+            width: 400px;
+        }
+        .login-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .login-header h1 {
+            color: #00d9ff;
+            font-size: 28px;
+        }
+        .login-header p {
+            color: #aaa;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="center">
+        <div class="card login-box">
+            <div class="login-header">
+                <h1>Система расчёта зарплаты</h1>
+                <p>Введите учётные данные для входа</p>
+            </div>
+            <div id="message" class="message error"></div>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label>Логин</label>
+                    <input type="text" id="login" required>
+                </div>
+                <div class="form-group">
+                    <label>Пароль</label>
+                    <input type="password" id="password" required>
+                </div>
+                <button type="submit" style="width: 100%;">Войти</button>
+            </form>
+            <div style="margin-top: 20px; text-align: center; color: #666; font-size: 12px;">
+                <p>Тестовые учётные записи:</p>
+                <p>admin / admin123 | accountant / acc123 | manager / mgr123</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('loginForm');
+        const messageDiv = document.getElementById('message');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const login = document.getElementById('login').value;
+            const password = document.getElementById('password').value;
+
+            try {
+                const user = await window.api.login({ login, password });
+                if (user) {
+                    localStorage.setItem('user', JSON.stringify(user));
+                    // Перенаправление в зависимости от роли
+                    const role = user.role_name;
+                    if (role === 'admin') {
+                        window.location.href = 'admin_dashboard.html';
+                    } else if (role === 'accountant') {
+                        window.location.href = 'accountant_dashboard.html';
+                    } else if (role === 'manager') {
+                        window.location.href = 'manager_dashboard.html';
+                    } else if (role === 'employee') {
+                        window.location.href = 'employee_dashboard.html';
+                    }
+                } else {
+                    messageDiv.textContent = 'Неверный логин или пароль';
+                    messageDiv.style.display = 'block';
+                }
+            } catch (err) {
+                messageDiv.textContent = 'Ошибка подключения к серверу';
+                messageDiv.style.display = 'block';
+            }
+        });
+    </script>
+</body>
+</html>

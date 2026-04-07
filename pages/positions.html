@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Должности - Система расчёта зарплаты</title>
+    <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+    <div class="navbar">
+        <h1>Управление должностями</h1>
+        <div class="user-info">
+            <span id="userName"></span>
+            <button class="logout-btn" onclick="logout()">Выйти</button>
+            <button class="btn-warning" onclick="goBack()">Назад</button>
+        </div>
+    </div>
+    
+    <div class="container">
+        <div id="message" class="message"></div>
+        
+        <div class="card">
+            <h2>Добавить должность</h2>
+            <form id="addPositionForm">
+                <div class="form-group">
+                    <label>Название должности *</label>
+                    <input type="text" id="positionName" required>
+                </div>
+                <button type="submit" class="btn-success">➕ Добавить</button>
+            </form>
+        </div>
+        
+        <div class="card">
+            <h2>Список должностей</h2>
+            <div id="positionsTable" class="table-container"></div>
+        </div>
+    </div>
+
+    <script>
+        let currentUser = null;
+        
+        async function loadPositions() {
+            try {
+                const positions = await window.api.getPositions();
+                let html = `<table>
+                    <tr>
+                        <th>ID</th>
+                        <th>Название</th>
+                        <th>Действия</th>
+                    </tr>`;
+                positions.forEach(p => {
+                    html += `<tr>
+                        <td>${p.id}</td>
+                        <td>${p.name}</td>
+                        <td><button onclick="deletePosition(${p.id})" class="btn-danger">🗑️ Удалить</button></td>
+                    </tr>`;
+                });
+                html += `</table>`;
+                document.getElementById('positionsTable').innerHTML = html;
+            } catch (err) {
+                console.error(err);
+                document.getElementById('positionsTable').innerHTML = `<p class="error">Ошибка загрузки данных</p>`;
+            }
+        }
+        
+        async function deletePosition(id) {
+            if (confirm('Удалить должность? Если она используется сотрудниками, удаление будет невозможно.')) {
+                try {
+                    await window.api.deletePosition(id);
+                    showMessage('Должность удалена', 'success');
+                    loadPositions();
+                    await window.api.addAuditLog({
+                        userId: currentUser.id,
+                        action: 'DELETE',
+                        entity: 'position',
+                        entityId: id,
+                        oldData: null,
+                        newData: null
+                    });
+                } catch (err) {
+                    showMessage('Невозможно удалить: должность используется сотрудниками', 'error');
+                }
+            }
+        }
+        
+        function showMessage(text, type) {
+            const msgDiv = document.getElementById('message');
+            msgDiv.textContent = text;
+            msgDiv.className = `message ${type}`;
+            setTimeout(() => {
+                msgDiv.style.display = 'none';
+                msgDiv.className = 'message';
+            }, 3000);
+        }
+        
+        document.getElementById('addPositionForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('positionName').value.trim();
+            
+            if (!name) {
+                showMessage('Введите название должности', 'error');
+                return;
+            }
+            
+            try {
+                await window.api.addPosition(name);
+                showMessage('Должность добавлена', 'success');
+                document.getElementById('addPositionForm').reset();
+                loadPositions();
+                await window.api.addAuditLog({
+                    userId: currentUser.id,
+                    action: 'CREATE',
+                    entity: 'position',
+                    entityId: null,
+                    oldData: null,
+                    newData: JSON.stringify({ name })
+                });
+            } catch (err) {
+                showMessage('Такая должность уже существует', 'error');
+            }
+        });
+        
+        async function goBack() {
+            window.location.href = 'admin_dashboard.html';
+        }
+        
+        function logout() {
+            localStorage.clear();
+            window.location.href = 'login.html';
+        }
+        
+        currentUser = JSON.parse(localStorage.getItem('user'));
+        if (!currentUser || currentUser.role_name !== 'admin') {
+            window.location.href = 'login.html';
+        } else {
+            document.getElementById('userName').textContent = `${currentUser.login} (${currentUser.role_name})`;
+            loadPositions();
+        }
+    </script>
+</body>
+</html>

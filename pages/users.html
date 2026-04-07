@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Пользователи - Система расчёта зарплаты</title>
+    <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+    <div class="navbar">
+        <h1>Управление пользователями</h1>
+        <div class="user-info">
+            <span id="userName"></span>
+            <button class="logout-btn" onclick="logout()">Выйти</button>
+            <button class="btn-warning" onclick="goBack()">Назад</button>
+        </div>
+    </div>
+    
+    <div class="container">
+        <div id="message" class="message"></div>
+        
+        <div class="card">
+            <h2>Добавить пользователя</h2>
+            <form id="addUserForm">
+                <div class="form-group">
+                    <label>Логин *</label>
+                    <input type="text" id="login" required>
+                </div>
+                <div class="form-group">
+                    <label>Пароль *</label>
+                    <input type="password" id="password" required>
+                </div>
+                <div class="form-group">
+                    <label>Роль *</label>
+                    <select id="roleId" required>
+                        <option value="1">Администратор</option>
+                        <option value="2">Бухгалтер</option>
+                        <option value="3">Руководитель</option>
+                        <option value="4">Сотрудник</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn-success">➕ Добавить</button>
+            </form>
+        </div>
+        
+        <div class="card">
+            <h2>Список пользователей</h2>
+            <div id="usersTable" class="table-container"></div>
+        </div>
+        
+        <div class="card">
+            <h2>Привязка сотрудников к учётным записям</h2>
+            <div id="employeeUserTable" class="table-container"></div>
+        </div>
+    </div>
+
+    <script>
+        let currentUser = null;
+        
+        async function loadUsers() {
+            try {
+                const users = await window.api.getUsers();
+                let html = `<table>
+                    <tr>
+                        <th>ID</th>
+                        <th>Логин</th>
+                        <th>Роль</th>
+                        <th>Дата создания</th>
+                        <th>Действия</th>
+                    </tr>`;
+                users.forEach(u => {
+                    html += `<tr>
+                        <td>${u.id}</td>
+                        <td>${u.login}</td>
+                        <td>${getRoleName(u.role_name)}</td>
+                        <td>${new Date(u.created_at).toLocaleDateString()}</td>
+                        <td>
+                            <select onchange="updateRole(${u.id}, this.value)" class="role-select">
+                                <option value="1" ${u.role_id === 1 ? 'selected' : ''}>Администратор</option>
+                                <option value="2" ${u.role_id === 2 ? 'selected' : ''}>Бухгалтер</option>
+                                <option value="3" ${u.role_id === 3 ? 'selected' : ''}>Руководитель</option>
+                                <option value="4" ${u.role_id === 4 ? 'selected' : ''}>Сотрудник</option>
+                            </select>
+                            <button onclick="deleteUser(${u.id})" class="btn-danger" style="margin-left: 10px;">🗑️</button>
+                        </td>
+                    </tr>`;
+                });
+                html += `</table>`;
+                document.getElementById('usersTable').innerHTML = html;
+            } catch (err) {
+                console.error(err);
+            }
+        }
+        
+        async function loadEmployeeUserLinks() {
+            try {
+                const employees = await window.api.getEmployeesWithUsers();
+                const users = await window.api.getUsers();
+                
+                let html = `<table>
+                    <tr>
+                        <th>Сотрудник</th>
+                        <th>Должность</th>
+                        <th>Привязанный пользователь</th>
+                        <th>Действия</th>
+                    </tr>`;
+                employees.forEach(e => {
+                    html += `<tr>
+                        <td>${e.full_name}</td>
+                        <td>${e.position_name}</td>
+                        <td>${e.user_login || 'Не привязан'}</td>
+                        <td>
+                            <select id="userSelect_${e.id}" class="role-select">
+                                <option value="">Не привязан</option>`;
+                    users.forEach(u => {
+                        html += `<option value="${u.id}" ${e.user_id === u.id ? 'selected' : ''}>${u.login} (${getRoleName(u.role_name)})</option>`;
+                    });
+                    html += `</select>
+                            <button onclick="linkEmployee(${e.id})" class="btn-success" style="margin-left: 10px;">Привязать</button>
+                        </td>
+                    </tr>`;
+                });
+                html += `</table>`;
+                document.getElementById('employeeUserTable').innerHTML = html;
+            } catch (err) {
+                console.error(err);
+            }
+        }
+        
+        async function linkEmployee(employeeId) {
+            const select = document.getElementById(`userSelect_${employeeId}`);
+            const userId = select.value ? parseInt(select.value) : null;
+            
+            try {
+                await window.api.updateEmployeeUser(employeeId, userId);
+                showMessage('Привязка обновлена', 'success');
+                await loadEmployeeUserLinks();
+                await window.api.addAuditLog({
+                    userId: currentUser.id,
+                    action: 'UPDATE',
+                    entity: 'employee_user_link',
+                    entityId: employeeId,
+                    oldData: null,
+                    newData: JSON.stringify({ employeeId, userId })
+                });
+            } catch (err) {
+                showMessage('Ошибка привязки', 'error');
+            }
+        }
+        
+        async function updateRole(userId, roleId) {
+            try {
+                await window.api.updateUserRole(userId, parseInt(roleId));
+                showMessage('Роль обновлена', 'success');
+                await loadUsers();
+                await window.api.addAuditLog({
+                    userId: currentUser.id,
+                    action: 'UPDATE',
+                    entity: 'user_role',
+                    entityId: userId,
+                    oldData: null,
+                    newData: JSON.stringify({ userId, roleId })
+                });
+            } catch (err) {
+                showMessage('Ошибка обновления роли', 'error');
+            }
+        }
+        
+        async function deleteUser(id) {
+            if (confirm('Удалить пользователя?')) {
+                try {
+                    await window.api.deleteUser(id);
+                    showMessage('Пользователь удалён', 'success');
+                    loadUsers();
+                    loadEmployeeUserLinks();
+                    await window.api.addAuditLog({
+                        userId: currentUser.id,
+                        action: 'DELETE',
+                        entity: 'user',
+                        entityId: id,
+                        oldData: null,
+                        newData: null
+                    });
+                } catch (err) {
+                    showMessage('Ошибка удаления', 'error');
+                }
+            }
+        }
+        
+        function getRoleName(roleName) {
+            const roles = { admin: 'Администратор', accountant: 'Бухгалтер', manager: 'Руководитель', employee: 'Сотрудник' };
+            return roles[roleName] || roleName;
+        }
+        
+        function showMessage(text, type) {
+            const msgDiv = document.getElementById('message');
+            msgDiv.textContent = text;
+            msgDiv.className = `message ${type}`;
+            setTimeout(() => {
+                msgDiv.style.display = 'none';
+                msgDiv.className = 'message';
+            }, 3000);
+        }
+        
+        document.getElementById('addUserForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const login = document.getElementById('login').value;
+            const password = document.getElementById('password').value;
+            const roleId = parseInt(document.getElementById('roleId').value);
+            
+            if (!login || !password) {
+                showMessage('Заполните все поля', 'error');
+                return;
+            }
+            
+            try {
+                await window.api.createUser({ login, password, roleId });
+                showMessage('Пользователь добавлен', 'success');
+                document.getElementById('addUserForm').reset();
+                loadUsers();
+                loadEmployeeUserLinks();
+                await window.api.addAuditLog({
+                    userId: currentUser.id,
+                    action: 'CREATE',
+                    entity: 'user',
+                    entityId: null,
+                    oldData: null,
+                    newData: JSON.stringify({ login, roleId })
+                });
+            } catch (err) {
+                showMessage('Логин уже существует', 'error');
+            }
+        });
+        
+        async function goBack() {
+            window.location.href = 'admin_dashboard.html';
+        }
+        
+        function logout() {
+            localStorage.clear();
+            window.location.href = 'login.html';
+        }
+        
+        currentUser = JSON.parse(localStorage.getItem('user'));
+        if (!currentUser || currentUser.role_name !== 'admin') {
+            window.location.href = 'login.html';
+        } else {
+            document.getElementById('userName').textContent = `${currentUser.login} (${currentUser.role_name})`;
+            loadUsers();
+            loadEmployeeUserLinks();
+        }
+    </script>
+</body>
+</html>

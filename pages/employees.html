@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Сотрудники - Система расчёта зарплаты</title>
+    <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+    <div class="navbar">
+        <h1>👥 Управление сотрудниками</h1>
+        <div class="user-info">
+            <span id="userName"></span>
+            <button class="logout-btn" onclick="logout()">Выйти</button>
+            <button class="btn-warning" onclick="goBack()">Назад</button>
+        </div>
+    </div>
+    
+    <div class="container">
+        <div id="message" class="message"></div>
+        
+        <div class="card">
+            <h2>Добавить сотрудника</h2>
+            <form id="addEmployeeForm">
+                <div class="form-group">
+                    <label>ФИО *</label>
+                    <input type="text" id="fullName" required placeholder="Иванов Иван Иванович">
+                </div>
+                <div class="form-group">
+                    <label>Должность</label>
+                    <select id="positionSelect">
+                        <option value="">Выберите существующую</option>
+                    </select>
+                    <input type="text" id="positionNew" placeholder="Или введите новую" style="margin-top: 10px;">
+                </div>
+                <div class="form-group">
+                    <label>Дневная ставка (руб.) *</label>
+                    <input type="number" id="rate" step="0.01" required>
+                </div>
+                <button type="submit" class="btn-success">➕ Добавить</button>
+            </form>
+        </div>
+        
+        <div class="card">
+            <h2>Список сотрудников</h2>
+            <div id="employeesTable" class="table-container"></div>
+        </div>
+    </div>
+
+    <script>
+        let currentUser = null;
+        
+        async function loadPositions() {
+            try {
+                const positions = await window.api.getPositions();
+                const select = document.getElementById('positionSelect');
+                select.innerHTML = '<option value="">Выберите существующую</option>';
+                positions.forEach(p => {
+                    select.innerHTML += `<option value="${p.id}">${p.name}</option>`;
+                });
+            } catch (err) {
+                console.error(err);
+            }
+        }
+        
+        async function loadEmployees() {
+            try {
+                const employees = await window.api.getEmployees();
+                const user = JSON.parse(localStorage.getItem('user'));
+                const isReadOnly = user.role_name === 'manager';
+                
+                let html = `<table>
+                    <tr>
+                        <th>ID</th>
+                        <th>ФИО</th>
+                        <th>Должность</th>
+                        <th>Ставка</th>
+                        <th>Дата приёма</th>`;
+                if (!isReadOnly) html += `<th>Действия</th>`;
+                html += `</tr>`;
+                
+                employees.forEach(e => {
+                    html += `<tr>
+                        <td>${e.id}</td>
+                        <td>${e.full_name}</td>
+                        <td>${e.position_name}</td>
+                        <td>${e.rate.toFixed(2)} руб.</td>
+                        <td>${e.hire_date}</td>`;
+                    if (!isReadOnly) {
+                        html += `<td><button onclick="deleteEmployee(${e.id})" class="btn-danger">🗑️ Удалить</button></td>`;
+                    }
+                    html += `</tr>`;
+                });
+                html += `</table>`;
+                document.getElementById('employeesTable').innerHTML = html;
+            } catch (err) {
+                console.error(err);
+                document.getElementById('employeesTable').innerHTML = `<p class="error">Ошибка загрузки данных</p>`;
+            }
+        }
+        
+        async function deleteEmployee(id) {
+            if (confirm('Удалить сотрудника? Все связанные начисления будут удалены.')) {
+                try {
+                    await window.api.deleteEmployee(id);
+                    showMessage('Сотрудник удалён', 'success');
+                    loadEmployees();
+                    await window.api.addAuditLog({
+                        userId: currentUser.id,
+                        action: 'DELETE',
+                        entity: 'employee',
+                        entityId: id,
+                        oldData: null,
+                        newData: null
+                    });
+                } catch (err) {
+                    showMessage('Ошибка удаления', 'error');
+                }
+            }
+        }
+        
+        function showMessage(text, type) {
+            const msgDiv = document.getElementById('message');
+            msgDiv.textContent = text;
+            msgDiv.className = `message ${type}`;
+            setTimeout(() => {
+                msgDiv.style.display = 'none';
+                msgDiv.className = 'message';
+            }, 3000);
+        }
+        
+        async function goBack() {
+            const user = JSON.parse(localStorage.getItem('user'));
+            if (user.role_name === 'admin') window.location.href = 'admin_dashboard.html';
+            else if (user.role_name === 'accountant') window.location.href = 'accountant_dashboard.html';
+            else if (user.role_name === 'manager') window.location.href = 'manager_dashboard.html';
+            else window.location.href = 'login.html';
+        }
+        
+        function logout() {
+            localStorage.clear();
+            window.location.href = 'login.html';
+        }
+        
+        // Валидация ФИО
+        function validateFullName(name) {
+            const parts = name.trim().split(/\s+/);
+            if (parts.length !== 3) return false;
+            for (let part of parts) {
+                if (part[0] !== part[0].toUpperCase()) return false;
+                if (!/^[А-Яа-я]+$/.test(part)) return false;
+            }
+            return true;
+        }
+        
+        document.getElementById('addEmployeeForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const fullName = document.getElementById('fullName').value.trim();
+            if (!validateFullName(fullName)) {
+                showMessage('ФИО должно состоять из трёх слов, каждое с заглавной буквы', 'error');
+                return;
+            }
+            
+            const positionId = document.getElementById('positionSelect').value;
+            const positionNew = document.getElementById('positionNew').value.trim();
+            const rate = parseFloat(document.getElementById('rate').value);
+            
+            if (isNaN(rate) || rate <= 0) {
+                showMessage('Введите корректную ставку', 'error');
+                return;
+            }
+            
+            try {
+                await window.api.addEmployee({
+                    fullName,
+                    positionId: positionId || null,
+                    positionNew: positionNew || null,
+                    rate
+                });
+                showMessage('Сотрудник добавлен', 'success');
+                document.getElementById('addEmployeeForm').reset();
+                loadEmployees();
+                loadPositions();
+                await window.api.addAuditLog({
+                    userId: currentUser.id,
+                    action: 'CREATE',
+                    entity: 'employee',
+                    entityId: null,
+                    oldData: null,
+                    newData: JSON.stringify({ fullName, rate })
+                });
+            } catch (err) {
+                showMessage('Ошибка добавления', 'error');
+            }
+        });
+        
+        currentUser = JSON.parse(localStorage.getItem('user'));
+        if (!currentUser) {
+            window.location.href = 'login.html';
+        } else {
+            document.getElementById('userName').textContent = `${currentUser.login} (${currentUser.role_name})`;
+            loadPositions();
+            loadEmployees();
+        }
+    </script>
+</body>
+</html>

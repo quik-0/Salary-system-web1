@@ -1,0 +1,17 @@
+{
+  "name": "salary-system",
+  "version": "1.0.0",
+  "description": "Система расчёта заработной платы сотрудников",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "dependencies": {
+    "electron": "^27.0.0",
+    "sqlite3": "^5.1.6",
+    "exceljs": "^4.4.0"
+  },
+  "author": "",
+  "license": "ISC"
+}
