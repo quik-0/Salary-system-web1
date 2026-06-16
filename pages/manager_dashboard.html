@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <title>Руководитель - Система расчёта зарплаты</title>
-    <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="../css/styles.css">
 </head>
 <body>
     <div class="navbar">
@@ -24,6 +24,7 @@
         </div>
     </div>
 
+    <script src="../js/app.js"></script>
     <script>
         function goTo(page) {
             window.location.href = page;
@@ -31,14 +32,14 @@
         
         function logout() {
             localStorage.clear();
-            window.location.href = 'login.html';
+            window.location.href = '../index.html';
         }
         
         const user = JSON.parse(localStorage.getItem('user'));
         if (user && (user.role_name === 'manager' || user.role_name === 'admin')) {
             document.getElementById('userName').textContent = `${user.login} (${user.role_name})`;
         } else {
-            window.location.href = 'login.html';
+            window.location.href = '../index.html';
         }
     </script>
 </body>

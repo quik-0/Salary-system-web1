@@ -1,0 +1,241 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+    min-height: 100vh;
+    color: #eee;
+}
+
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px;
+}
+
+/* Стили для карточек */
+.card {
+    background: rgba(30, 30, 46, 0.95);
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 20px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.card h2 {
+    margin-bottom: 20px;
+    color: #00d9ff;
+    border-bottom: 2px solid #00d9ff;
+    padding-bottom: 10px;
+}
+
+/* Формы */
+.form-group {
+    margin-bottom: 15px;
+}
+
+label {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: 500;
+    color: #ccc;
+}
+
+input, select, button {
+    padding: 10px 15px;
+    border-radius: 8px;
+    border: none;
+    font-size: 14px;
+}
+
+input, select {
+    width: 100%;
+    background: #2a2a3e;
+    color: #eee;
+    border: 1px solid #3a3a5e;
+}
+
+input:focus, select:focus {
+    outline: none;
+    border-color: #00d9ff;
+    box-shadow: 0 0 5px rgba(0, 217, 255, 0.3);
+}
+
+button {
+    background: #00d9ff;
+    color: #1a1a2e;
+    cursor: pointer;
+    font-weight: bold;
+    transition: all 0.3s ease;
+    border: none;
+}
+
+button:hover {
+    background: #00b8d9;
+    transform: translateY(-2px);
+}
+
+.btn-danger {
+    background: #ff4757;
+    color: white;
+}
+
+.btn-danger:hover {
+    background: #ff6b81;
+}
+
+.btn-success {
+    background: #00d26a;
+    color: white;
+}
+
+.btn-success:hover {
+    background: #00b85a;
+}
+
+.btn-warning {
+    background: #ffa502;
+    color: white;
+}
+
+.btn-warning:hover {
+    background: #ffb43e;
+}
+
+/* Таблицы */
+.table-container {
+    overflow-x: auto;
+    margin-top: 20px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #2a2a3e;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+th, td {
+    padding: 12px 15px;
+    text-align: left;
+    border-bottom: 1px solid #3a3a5e;
+}
+
+th {
+    background: #00d9ff;
+    color: #1a1a2e;
+    font-weight: bold;
+}
+
+tr:hover {
+    background: #3a3a5e;
+}
+
+/* Навигация */
+.navbar {
+    background: rgba(30, 30, 46, 0.95);
+    padding: 15px 30px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid rgba(0, 217, 255, 0.3);
+    margin-bottom: 30px;
+}
+
+.navbar h1 {
+    color: #00d9ff;
+    font-size: 1.5rem;
+}
+
+.user-info {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.logout-btn {
+    background: #ff4757;
+    color: white;
+    padding: 8px 16px;
+}
+
+/* Меню кнопок */
+.menu-buttons {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 20px;
+    margin-top: 20px;
+}
+
+.menu-btn {
+    padding: 20px;
+    font-size: 16px;
+    text-align: center;
+}
+
+/* Сообщения */
+.message {
+    padding: 12px 20px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+    display: none;
+}
+
+.message.success {
+    background: rgba(0, 210, 106, 0.2);
+    border: 1px solid #00d26a;
+    color: #00d26a;
+    display: block;
+}
+
+.message.error {
+    background: rgba(255, 71, 87, 0.2);
+    border: 1px solid #ff4757;
+    color: #ff4757;
+    display: block;
+}
+
+.message.info {
+    background: rgba(0, 217, 255, 0.2);
+    border: 1px solid #00d9ff;
+    color: #00d9ff;
+    display: block;
+}
+
+/* Центрирование */
+.center {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+}
+
+.login-box {
+    width: 400px;
+}
+
+/* Результат расчёта */
+.result-box {
+    background: #00d9ff20;
+    border: 1px solid #00d9ff;
+    border-radius: 8px;
+    padding: 20px;
+    margin-top: 20px;
+}
+
+.result-box p {
+    margin: 10px 0;
+    font-size: 16px;
+}
+
+.result-box .total {
+    font-size: 24px;
+    font-weight: bold;
+    color: #00d9ff;
+}

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <title>Пользователи - Система расчёта зарплаты</title>
-    <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="../css/styles.css">
 </head>
 <body>
     <div class="navbar">
@@ -53,12 +53,13 @@
         </div>
     </div>
 
+    <script src="../js/app.js"></script>
     <script>
         let currentUser = null;
         
-        async function loadUsers() {
+        function loadUsers() {
             try {
-                const users = await window.api.getUsers();
+                const users = getUsers();
                 let html = `<table>
                     <tr>
                         <th>ID</th>
@@ -91,10 +92,10 @@
             }
         }
         
-        async function loadEmployeeUserLinks() {
+        function loadEmployeeUserLinks() {
             try {
-                const employees = await window.api.getEmployeesWithUsers();
-                const users = await window.api.getUsers();
+                const employees = getEmployeesWithUsers();
+                const users = getUsers();
                 
                 let html = `<table>
                     <tr>
@@ -126,15 +127,15 @@
             }
         }
         
-        async function linkEmployee(employeeId) {
+        function linkEmployee(employeeId) {
             const select = document.getElementById(`userSelect_${employeeId}`);
             const userId = select.value ? parseInt(select.value) : null;
             
             try {
-                await window.api.updateEmployeeUser(employeeId, userId);
+                updateEmployeeUser(employeeId, userId);
                 showMessage('Привязка обновлена', 'success');
-                await loadEmployeeUserLinks();
-                await window.api.addAuditLog({
+                loadEmployeeUserLinks();
+                addAuditLog({
                     userId: currentUser.id,
                     action: 'UPDATE',
                     entity: 'employee_user_link',
@@ -147,12 +148,12 @@
             }
         }
         
-        async function updateRole(userId, roleId) {
+        function updateRole(userId, roleId) {
             try {
-                await window.api.updateUserRole(userId, parseInt(roleId));
+                updateUserRole(userId, parseInt(roleId));
                 showMessage('Роль обновлена', 'success');
-                await loadUsers();
-                await window.api.addAuditLog({
+                loadUsers();
+                addAuditLog({
                     userId: currentUser.id,
                     action: 'UPDATE',
                     entity: 'user_role',
@@ -165,14 +166,14 @@
             }
         }
         
-        async function deleteUser(id) {
+        function deleteUser(id) {
             if (confirm('Удалить пользователя?')) {
                 try {
-                    await window.api.deleteUser(id);
+                    deleteUser(id);
                     showMessage('Пользователь удалён', 'success');
                     loadUsers();
                     loadEmployeeUserLinks();
-                    await window.api.addAuditLog({
+                    addAuditLog({
                         userId: currentUser.id,
                         action: 'DELETE',
                         entity: 'user',
@@ -195,13 +196,14 @@
             const msgDiv = document.getElementById('message');
             msgDiv.textContent = text;
             msgDiv.className = `message ${type}`;
+            msgDiv.style.display = 'block';
             setTimeout(() => {
                 msgDiv.style.display = 'none';
                 msgDiv.className = 'message';
             }, 3000);
         }
         
-        document.getElementById('addUserForm').addEventListener('submit', async (e) => {
+        document.getElementById('addUserForm').addEventListener('submit', function(e) {
             e.preventDefault();
             
             const login = document.getElementById('login').value;
@@ -214,12 +216,12 @@
             }
             
             try {
-                await window.api.createUser({ login, password, roleId });
+                createUser(login, password, roleId);
                 showMessage('Пользователь добавлен', 'success');
                 document.getElementById('addUserForm').reset();
                 loadUsers();
                 loadEmployeeUserLinks();
-                await window.api.addAuditLog({
+                addAuditLog({
                     userId: currentUser.id,
                     action: 'CREATE',
                     entity: 'user',
@@ -232,18 +234,18 @@
             }
         });
         
-        async function goBack() {
+        function goBack() {
             window.location.href = 'admin_dashboard.html';
         }
         
         function logout() {
             localStorage.clear();
-            window.location.href = 'login.html';
+            window.location.href = '../index.html';
         }
         
         currentUser = JSON.parse(localStorage.getItem('user'));
         if (!currentUser || currentUser.role_name !== 'admin') {
-            window.location.href = 'login.html';
+            window.location.href = '../index.html';
         } else {
             document.getElementById('userName').textContent = `${currentUser.login} (${currentUser.role_name})`;
             loadUsers();

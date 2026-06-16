@@ -3,11 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <title>Сотрудники - Система расчёта зарплаты</title>
-    <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="../css/styles.css">
 </head>
 <body>
     <div class="navbar">
-        <h1>👥 Управление сотрудниками</h1>
+        <h1>Управление сотрудниками</h1>
         <div class="user-info">
             <span id="userName"></span>
             <button class="logout-btn" onclick="logout()">Выйти</button>
@@ -46,12 +46,13 @@
         </div>
     </div>
 
+    <script src="../js/app.js"></script>
     <script>
         let currentUser = null;
         
-        async function loadPositions() {
+        function loadPositions() {
             try {
-                const positions = await window.api.getPositions();
+                const positions = getPositions();
                 const select = document.getElementById('positionSelect');
                 select.innerHTML = '<option value="">Выберите существующую</option>';
                 positions.forEach(p => {
@@ -62,9 +63,9 @@
             }
         }
         
-        async function loadEmployees() {
+        function loadEmployees() {
             try {
-                const employees = await window.api.getEmployees();
+                const employees = getEmployees();
                 const user = JSON.parse(localStorage.getItem('user'));
                 const isReadOnly = user.role_name === 'manager';
                 
@@ -86,7 +87,7 @@
                         <td>${e.rate.toFixed(2)} руб.</td>
                         <td>${e.hire_date}</td>`;
                     if (!isReadOnly) {
-                        html += `<td><button onclick="deleteEmployee(${e.id})" class="btn-danger">🗑️ Удалить</button></td>`;
+                        html += `<td><button onclick="deleteEmployee(${e.id})" class="btn-danger">Удалить</button></td>`;
                     }
                     html += `</tr>`;
                 });
@@ -98,13 +99,13 @@
             }
         }
         
-        async function deleteEmployee(id) {
+        function deleteEmployee(id) {
             if (confirm('Удалить сотрудника? Все связанные начисления будут удалены.')) {
                 try {
-                    await window.api.deleteEmployee(id);
+                    deleteEmployee(id);
                     showMessage('Сотрудник удалён', 'success');
                     loadEmployees();
-                    await window.api.addAuditLog({
+                    addAuditLog({
                         userId: currentUser.id,
                         action: 'DELETE',
                         entity: 'employee',
@@ -122,26 +123,26 @@
             const msgDiv = document.getElementById('message');
             msgDiv.textContent = text;
             msgDiv.className = `message ${type}`;
+            msgDiv.style.display = 'block';
             setTimeout(() => {
                 msgDiv.style.display = 'none';
                 msgDiv.className = 'message';
             }, 3000);
         }
         
-        async function goBack() {
+        function goBack() {
             const user = JSON.parse(localStorage.getItem('user'));
             if (user.role_name === 'admin') window.location.href = 'admin_dashboard.html';
             else if (user.role_name === 'accountant') window.location.href = 'accountant_dashboard.html';
             else if (user.role_name === 'manager') window.location.href = 'manager_dashboard.html';
-            else window.location.href = 'login.html';
+            else window.location.href = '../index.html';
         }
         
         function logout() {
             localStorage.clear();
-            window.location.href = 'login.html';
+            window.location.href = '../index.html';
         }
         
-        // Валидация ФИО
         function validateFullName(name) {
             const parts = name.trim().split(/\s+/);
             if (parts.length !== 3) return false;
@@ -152,7 +153,7 @@
             return true;
         }
         
-        document.getElementById('addEmployeeForm').addEventListener('submit', async (e) => {
+        document.getElementById('addEmployeeForm').addEventListener('submit', function(e) {
             e.preventDefault();
             
             const fullName = document.getElementById('fullName').value.trim();
@@ -171,7 +172,7 @@
             }
             
             try {
-                await window.api.addEmployee({
+                addEmployee({
                     fullName,
                     positionId: positionId || null,
                     positionNew: positionNew || null,
@@ -181,7 +182,7 @@
                 document.getElementById('addEmployeeForm').reset();
                 loadEmployees();
                 loadPositions();
-                await window.api.addAuditLog({
+                addAuditLog({
                     userId: currentUser.id,
                     action: 'CREATE',
                     entity: 'employee',
@@ -196,7 +197,7 @@
         
         currentUser = JSON.parse(localStorage.getItem('user'));
         if (!currentUser) {
-            window.location.href = 'login.html';
+            window.location.href = '../index.html';
         } else {
             document.getElementById('userName').textContent = `${currentUser.login} (${currentUser.role_name})`;
             loadPositions();

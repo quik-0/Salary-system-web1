@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <title>Сотрудник - Система расчёта зарплаты</title>
-    <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="../css/styles.css">
 </head>
 <body>
     <div class="navbar">
@@ -26,19 +26,19 @@
         </div>
     </div>
 
+    <script src="../js/app.js"></script>
     <script>
-        async function loadData() {
+        function loadData() {
             const user = JSON.parse(localStorage.getItem('user'));
             if (!user) {
-                window.location.href = 'login.html';
+                window.location.href = '../index.html';
                 return;
             }
             
             document.getElementById('userName').textContent = `${user.login} (${user.role_name})`;
             
             try {
-                // Получение информации о сотруднике
-                const employees = await window.api.getEmployees();
+                const employees = getEmployees();
                 const employee = employees.find(e => e.user_id === user.id);
                 
                 if (employee) {
@@ -52,8 +52,7 @@
                     document.getElementById('employeeInfo').innerHTML = `<p>Данные сотрудника не найдены</p>`;
                 }
                 
-                // Получение истории начислений
-                const payroll = await window.api.getMyPayroll(user.id);
+                const payroll = getMyPayroll(user.id);
                 if (payroll && payroll.length > 0) {
                     let html = `<table>
                         <tr>
@@ -87,7 +86,7 @@
         
         function logout() {
             localStorage.clear();
-            window.location.href = 'login.html';
+            window.location.href = '../index.html';
         }
         
         loadData();
